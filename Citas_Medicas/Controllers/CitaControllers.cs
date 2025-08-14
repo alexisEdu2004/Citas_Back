@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Citas_Medicas.Context;
 using Citas_Medicas.Services;
+using Citas_Medicas.Helpers; // Añade este using para el EncryptionHelper
 
 [ApiController]
 [Route("api/[controller]")]
@@ -29,10 +30,10 @@ public class CitaController : ControllerBase
                 IdPaciente = c.IdPaciente,
                 IdDoctor = c.IdDoctor,
                 IdAgenda = c.IdAgenda,
-                TipoServicio = c.TipoServicio,
+                TipoServicio = EncryptionHelper.Decrypt(c.TipoServicio), // Añadido decrypt
                 FechaCita = c.FechaCita,
                 HoraCita = c.HoraCita,
-                EstadoCita = c.EstadoCita
+                EstadoCita = EncryptionHelper.Decrypt(c.EstadoCita) // Añadido decrypt
             })
             .ToListAsync();
 
@@ -51,10 +52,10 @@ public class CitaController : ControllerBase
                 IdPaciente = c.IdPaciente,
                 IdDoctor = c.IdDoctor,
                 IdAgenda = c.IdAgenda,
-                TipoServicio = c.TipoServicio,
+                TipoServicio = EncryptionHelper.Decrypt(c.TipoServicio), // Añadido decrypt
                 FechaCita = c.FechaCita,
                 HoraCita = c.HoraCita,
-                EstadoCita = c.EstadoCita
+                EstadoCita = EncryptionHelper.Decrypt(c.EstadoCita) // Añadido decrypt
             })
             .ToListAsync();
 
@@ -71,7 +72,7 @@ public class CitaController : ControllerBase
 
         var proximaCita = await _context.Citas
             .Where(c => c.IdPaciente == idPaciente
-                        && (c.EstadoCita.ToLower() != "cancelada")
+                        && (EncryptionHelper.Decrypt(c.EstadoCita).ToLower() != "cancelada") // Añadido decrypt
                         && (c.FechaCita > DateOnly.FromDateTime(ahora)
                             || (c.FechaCita == DateOnly.FromDateTime(ahora) && c.HoraCita >= TimeOnly.FromDateTime(ahora))))
             .OrderBy(c => c.FechaCita)
@@ -82,10 +83,10 @@ public class CitaController : ControllerBase
                 IdPaciente = c.IdPaciente,
                 IdDoctor = c.IdDoctor,
                 IdAgenda = c.IdAgenda,
-                TipoServicio = c.TipoServicio,
+                TipoServicio = EncryptionHelper.Decrypt(c.TipoServicio), // Añadido decrypt
                 FechaCita = c.FechaCita,
                 HoraCita = c.HoraCita,
-                EstadoCita = c.EstadoCita
+                EstadoCita = EncryptionHelper.Decrypt(c.EstadoCita) // Añadido decrypt
             })
             .FirstOrDefaultAsync();
 
@@ -94,7 +95,6 @@ public class CitaController : ControllerBase
 
         return Ok(proximaCita);
     }
-
 
     // POST: api/Cita
     [HttpPost]
@@ -116,10 +116,10 @@ public class CitaController : ControllerBase
             IdPaciente = citaDto.IdPaciente,
             IdDoctor = citaDto.IdDoctor,
             IdAgenda = citaDto.IdAgenda,
-            TipoServicio = citaDto.TipoServicio,
+            TipoServicio = EncryptionHelper.Encrypt(citaDto.TipoServicio), // Añadido encrypt
             FechaCita = citaDto.FechaCita,
             HoraCita = citaDto.HoraCita,
-            EstadoCita = citaDto.EstadoCita
+            EstadoCita = EncryptionHelper.Encrypt(citaDto.EstadoCita) // Añadido encrypt
         };
 
         _context.Citas.Add(cita);
@@ -142,16 +142,18 @@ public class CitaController : ControllerBase
             return NotFound();
 
         // Verifica si el estado cambia a confirmado o realizado para crear receta
-        bool estadoAntes = cita.EstadoCita?.ToLower() == "confirmada" || cita.EstadoCita?.ToLower() == "realizada";
-        bool estadoDespues = citaDto.EstadoCita?.ToLower() == "confirmada" || citaDto.EstadoCita?.ToLower() == "realizada";
+        bool estadoAntes = EncryptionHelper.Decrypt(cita.EstadoCita)?.ToLower() == "confirmada" ||
+                          EncryptionHelper.Decrypt(cita.EstadoCita)?.ToLower() == "realizada";
+        bool estadoDespues = citaDto.EstadoCita?.ToLower() == "confirmada" ||
+                            citaDto.EstadoCita?.ToLower() == "realizada";
 
         cita.IdPaciente = citaDto.IdPaciente;
         cita.IdDoctor = citaDto.IdDoctor;
         cita.IdAgenda = citaDto.IdAgenda;
-        cita.TipoServicio = citaDto.TipoServicio;
+        cita.TipoServicio = EncryptionHelper.Encrypt(citaDto.TipoServicio); // Añadido encrypt
         cita.FechaCita = citaDto.FechaCita;
         cita.HoraCita = citaDto.HoraCita;
-        cita.EstadoCita = citaDto.EstadoCita;
+        cita.EstadoCita = EncryptionHelper.Encrypt(citaDto.EstadoCita); // Añadido encrypt
 
         try
         {
